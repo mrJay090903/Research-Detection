@@ -111,6 +111,62 @@ export default function ResearchCheckPage() {
     setCurrentStep(currentStep - 1)
   }
 
+  const extractTitleFromText = (text: string): string => {
+    const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0)
+    const titleLine = lines.find(line => {
+      const lowerLine = line.toLowerCase()
+      const isTitleLine = lowerLine.startsWith('proposed title:') ||
+        lowerLine.startsWith('title:') ||
+        lowerLine.startsWith('research title:')
+      const isBUThematicArea = lowerLine.includes('bu thematic area:')
+      return isTitleLine && !isBUThematicArea
+    })
+
+    if (titleLine) {
+      return titleLine
+        .replace(/^(proposed title:|title:|research title:)/i, '')
+        .trim()
+        .split(/[\n\r]/)[0]
+        .replace(/^bu thematic area:\s*/i, '')
+        .trim()
+        .substring(0, 500)
+    }
+
+    const firstValidLine = lines.find(line =>
+      !line.toLowerCase().includes('bu thematic area:') &&
+      line.length > 0 &&
+      line.length < 200
+    )
+
+    return firstValidLine || 'Untitled Research'
+  }
+
+  const handleDirectAIAnalyze = async () => {
+    const userConceptText = (stepData.concept || '').trim() || (stepData.fileContent || '').trim()
+    let userTitleText = (stepData.title || '').trim()
+
+    if (!userConceptText || userConceptText.length < 50) {
+      toast.error('Please provide a research concept with at least 50 characters before running direct AI analysis.')
+      return
+    }
+
+    if (!userTitleText) {
+      userTitleText = extractTitleFromText(userConceptText)
+    }
+
+    sessionStorage.setItem('researchCheckState', JSON.stringify({
+      currentStep: 2,
+      stepData,
+    }))
+
+    sessionStorage.setItem('directAiAnalysisData', JSON.stringify({
+      title: userTitleText || 'Untitled Research',
+      concept: userConceptText,
+    }))
+
+    window.location.href = '/analysis-reports/direct'
+  }
+
   const handleSimilarityCheck = async () => {
     setIsLoading(true)
     setLoadingStage(1)
@@ -993,21 +1049,51 @@ export default function ResearchCheckPage() {
               </Button>
 
               {currentStep < 3 ? (
-                <Button
-                  onClick={handleNext}
-                  disabled={isLoading}
-                  className="gap-2 h-12 px-8 bg-[#fca311] hover:bg-[#e59200]"
-                  size="lg"
-                >
-                  {isLoading ? (
-                    <>Processing...</>
-                  ) : (
-                    <>
-                      {currentStep === 2 ? 'Analyze' : 'Next'}
-                      <ChevronRight className="w-5 h-5" />
-                    </>
-                  )}
-                </Button>
+                currentStep === 2 ? (
+                  <div className="flex items-center gap-3">
+                    <Button
+                      variant="outline"
+                      onClick={handleDirectAIAnalyze}
+                      disabled={isLoading}
+                      className="gap-2 h-12 px-6 border-purple-600 text-purple-700 hover:bg-purple-50"
+                      size="lg"
+                    >
+                      <Sparkles className="w-5 h-5" />
+                      Analyze with AI Directly
+                    </Button>
+                    <Button
+                      onClick={handleNext}
+                      disabled={isLoading}
+                      className="gap-2 h-12 px-8 bg-[#fca311] hover:bg-[#e59200]"
+                      size="lg"
+                    >
+                      {isLoading ? (
+                        <>Processing...</>
+                      ) : (
+                        <>
+                          Analyze
+                          <ChevronRight className="w-5 h-5" />
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    onClick={handleNext}
+                    disabled={isLoading}
+                    className="gap-2 h-12 px-8 bg-[#fca311] hover:bg-[#e59200]"
+                    size="lg"
+                  >
+                    {isLoading ? (
+                      <>Processing...</>
+                    ) : (
+                      <>
+                        Next
+                        <ChevronRight className="w-5 h-5" />
+                      </>
+                    )}
+                  </Button>
+                )
               ) : (
                 <div className="flex gap-3">
                   <Button 

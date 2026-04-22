@@ -23,7 +23,8 @@ import {
   Eye,
   Globe,
   Bot,
-  ExternalLink
+  ExternalLink,
+  ChevronDown
 } from "lucide-react"
 import { useSearchParams, useRouter } from "next/navigation"
 import Image from "next/image"
@@ -36,7 +37,8 @@ function AnalysisReportsContent() {
   const [progress, setProgress] = useState(0)
   const [loadingMessage, setLoadingMessage] = useState('Initializing...')
   const [analysis, setAnalysis] = useState<string>("")
-  const [activeTab, setActiveTab] = useState('overview')
+  const [activeTab, setActiveTab] = useState('section-1')
+  const [assessmentOpen, setAssessmentOpen] = useState(true)
   const [userTitle, setUserTitle] = useState('')
   const [existingTitle, setExistingTitle] = useState('')
   const [userConcept, setUserConcept] = useState('')
@@ -632,6 +634,193 @@ function AnalysisReportsContent() {
     setRetryCount(prev => prev + 1)
   }
 
+  const sectionTabs = [
+    { id: 'section-1', number: 1, label: 'Summary' },
+    { id: 'section-2', number: 2, label: 'Problem-Objective Alignment' },
+    { id: 'section-3', number: 3, label: 'Clarity & Coherence' },
+    { id: 'section-4', number: 4, label: 'Research Gap' },
+    { id: 'section-5', number: 5, label: 'Novelty Assessment' },
+    { id: 'section-6', number: 6, label: 'Methodology Evaluation' },
+    { id: 'section-7', number: 7, label: 'Technical Evaluation' },
+    { id: 'section-8', number: 8, label: 'Results / Findings' },
+    { id: 'section-9', number: 9, label: 'Discussion' },
+    { id: 'section-10', number: 10, label: 'Limitations' },
+    { id: 'section-11', number: 11, label: 'Conclusion' },
+    { id: 'section-12', number: 12, label: 'Recommendations' },
+  ]
+
+  const assessmentTabs = [
+    { id: 'assessment-problem', label: 'Problem / Need', fieldKey: 'problemNeed' },
+    { id: 'assessment-objective', label: 'Objective', fieldKey: 'objectives' },
+    { id: 'assessment-scope', label: 'Scope / Context', fieldKey: 'scopeContext' },
+    { id: 'assessment-io', label: 'Input / Output', fieldKey: 'inputsOutputs' },
+  ]
+
+  const activeSectionMeta = sectionTabs.find(tab => tab.id === activeTab)
+
+  const getFieldBlock = (key: 'problemNeed' | 'objectives' | 'scopeContext' | 'inputsOutputs', title: string) => {
+    const score = fieldAssessment?.scores?.[key]
+    const rationale = fieldAssessment?.rationales?.[key]
+
+    return (
+      <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+        <div className="bg-gradient-to-r from-slate-800 to-indigo-700 px-6 py-4">
+          <h3 className="text-lg font-bold text-white">{title}</h3>
+        </div>
+        <div className="p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-semibold text-slate-600">Assessment Score</span>
+            <span className="text-2xl font-bold text-slate-900">{score ?? 'N/A'}{score !== null && score !== undefined ? '%' : ''}</span>
+          </div>
+          <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+            <div className="h-3 rounded-full bg-indigo-600" style={{ width: `${Math.max(0, Math.min(score ?? 0, 100))}%` }} />
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Rationale</p>
+            <p className="text-sm text-slate-700 leading-relaxed">{rationale || 'No field-specific rationale provided by AI.'}</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const renderSectionContent = () => {
+    if (!sections) {
+      return (
+        <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
+          <p className="text-slate-600">No analysis data available</p>
+        </div>
+      )
+    }
+
+    const safeRecommendations = (sections.recommendations || '')
+      .split('\n')
+      .map((line: string) => line.replace(/^[-•*\d.)]\s*/, '').trim())
+      .filter((line: string) => line.length > 0)
+
+    switch (activeTab) {
+      case 'section-1':
+        return (
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6">
+            <h3 className="text-xl font-bold text-slate-900 mb-3">1. Summary</h3>
+            <p className="text-slate-700 leading-relaxed">{sections.justification || sections.proposedResearch || 'No summary available.'}</p>
+          </div>
+        )
+      case 'section-2':
+        return (
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 space-y-3">
+            <h3 className="text-xl font-bold text-slate-900">2. Problem-Objective Alignment</h3>
+            <p className="text-sm text-slate-700"><span className="font-semibold">Problem Alignment:</span> {sections.problemComparisonDetails?.problemAlignment || 'Not provided.'}</p>
+            <p className="text-sm text-slate-700"><span className="font-semibold">Goal Consistency:</span> {sections.problemComparisonDetails?.goalConsistency || 'Not provided.'}</p>
+          </div>
+        )
+      case 'section-3':
+        return (
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 space-y-3">
+            <h3 className="text-xl font-bold text-slate-900">3. Clarity & Coherence</h3>
+            <p className="text-sm text-slate-700"><span className="font-semibold">Text Similarity Analysis:</span> {sections.similarityAnalysisDetails?.textSimilarityAnalysis || 'Not provided.'}</p>
+            <p className="text-sm text-slate-700"><span className="font-semibold">Overall Interpretation:</span> {sections.similarityAnalysisDetails?.overallInterpretation || 'Not provided.'}</p>
+          </div>
+        )
+      case 'section-4':
+        return (
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 space-y-3">
+            <h3 className="text-xl font-bold text-slate-900">4. Research Gap</h3>
+            <p className="text-sm text-slate-700">{fieldAssessment?.rationales?.problemNeed || sections.problemComparisonDetails?.problemAlignment || 'No explicit research gap statement found.'}</p>
+          </div>
+        )
+      case 'section-5':
+        return (
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 space-y-3">
+            <h3 className="text-xl font-bold text-slate-900">5. Novelty Assessment</h3>
+            <p className="text-sm text-slate-700">Concept Similarity: <span className="font-semibold">{sections.conceptSimilarity || `${(displaySemantic * 100).toFixed(1)}%`}</span></p>
+            <p className="text-sm text-slate-700">{sections.finalVerdict || 'Novelty verdict not available.'}</p>
+          </div>
+        )
+      case 'section-6':
+        return (
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 space-y-3">
+            <h3 className="text-xl font-bold text-slate-900">6. Methodology Evaluation</h3>
+            <p className="text-sm text-slate-700">{sections.similarityAnalysisDetails?.textSimilarityAnalysis || 'No detailed methodology evaluation available.'}</p>
+          </div>
+        )
+      case 'section-7':
+        return (
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 space-y-3">
+            <h3 className="text-xl font-bold text-slate-900">7. Technical Evaluation</h3>
+            <p className="text-sm text-slate-700">Text Similarity: <span className="font-semibold">{(displayLexical * 100).toFixed(1)}%</span></p>
+            <p className="text-sm text-slate-700">Overall Similarity: <span className="font-semibold">{(displayOverall * 100).toFixed(1)}%</span></p>
+          </div>
+        )
+      case 'section-8':
+        return (
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6">
+            <h3 className="text-xl font-bold text-slate-900 mb-4">8. Results / Findings</h3>
+            {(matchBreakdown?.matches || []).length > 0 ? (
+              <div className="space-y-3">
+                {(matchBreakdown.matches || []).slice(0, 5).map((match: any, idx: number) => (
+                  <div key={idx} className="rounded-xl border border-slate-200 p-4 bg-slate-50">
+                    <p className="font-semibold text-slate-900">{idx + 1}. {match.name}</p>
+                    <p className="text-xs text-slate-500 mt-1">Overall Match: {match.rubric?.overall ?? 0}%</p>
+                    <p className="text-sm text-slate-700 mt-2">{match.snippet || 'No snippet available.'}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-slate-600">No result findings available.</p>
+            )}
+          </div>
+        )
+      case 'section-9':
+        return (
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 space-y-3">
+            <h3 className="text-xl font-bold text-slate-900">9. Discussion</h3>
+            <p className="text-sm text-slate-700">{sections.similarityAnalysis || 'No discussion details available.'}</p>
+          </div>
+        )
+      case 'section-10':
+        return (
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 space-y-3">
+            <h3 className="text-xl font-bold text-slate-900">10. Limitations</h3>
+            <p className="text-sm text-slate-700">{sections.breakdown || 'No explicit limitations were provided in the AI output.'}</p>
+          </div>
+        )
+      case 'section-11':
+        return (
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 space-y-3">
+            <h3 className="text-xl font-bold text-slate-900">11. Conclusion</h3>
+            <p className="text-sm text-slate-700"><span className="font-semibold">Final Verdict:</span> {sections.finalVerdict || 'Not available.'}</p>
+            <p className="text-sm text-slate-700"><span className="font-semibold">Acceptance Status:</span> {sections.acceptanceStatus || 'Not available.'}</p>
+          </div>
+        )
+      case 'section-12':
+        return (
+          <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6">
+            <h3 className="text-xl font-bold text-slate-900 mb-4">12. Recommendations</h3>
+            {safeRecommendations.length > 0 ? (
+              <ul className="list-disc pl-6 space-y-2 text-slate-700 text-sm">
+                {safeRecommendations.slice(0, 12).map((line: string, idx: number) => (
+                  <li key={idx}>{line}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-slate-600">No recommendations available.</p>
+            )}
+          </div>
+        )
+      case 'assessment-problem':
+        return getFieldBlock('problemNeed', 'Assessment: Problem / Need')
+      case 'assessment-objective':
+        return getFieldBlock('objectives', 'Assessment: Objective')
+      case 'assessment-scope':
+        return getFieldBlock('scopeContext', 'Assessment: Scope / Context')
+      case 'assessment-io':
+        return getFieldBlock('inputsOutputs', 'Assessment: Input / Output')
+      default:
+        return null
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       {/* Header */}
@@ -992,54 +1181,83 @@ function AnalysisReportsContent() {
               className="grid grid-cols-1 lg:grid-cols-3 gap-8"
             >
               {/* Left Column: Navigation */}
-              <div className="lg:col-span-1 space-y-4">
+              <div className="lg:col-span-1 space-y-4 lg:sticky lg:top-24 self-start">
                 <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-4">
                   <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3 px-2">Report Sections</h3>
                   <nav className="flex flex-col gap-1.5">
-                    {[
-                      { id: 'overview', icon: <Sparkles className="w-4 h-4" />, label: 'Quick Overview', desc: 'Verdict & key scores' },
-                      { id: 'comparison', icon: <BookOpen className="w-4 h-4" />, label: 'Problem Comparison', desc: 'Side-by-side analysis' },
-                      { id: 'analysis', icon: <BarChart3 className="w-4 h-4" />, label: 'Similarity Analysis', desc: 'Text & concept breakdown' },
-                      { id: 'fields', icon: <Target className="w-4 h-4" />, label: '4-Field Assessment', desc: 'Detailed field scores' },
-                      { id: 'detailed', icon: <Search className="w-4 h-4" />, label: 'Match Breakdown', desc: 'External source matches' },
-                      { id: 'plagiarism', icon: <AlertTriangle className="w-4 h-4" />, label: 'Text Highlights', desc: 'Plagiarism detection' },
-                      { id: 'recommendations', icon: <Lightbulb className="w-4 h-4" />, label: 'Recommendations', desc: 'Improvement suggestions' },
-                    ].map((tab: any, idx) => (
+                    {sectionTabs.map((tab) => (
                       <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         className={`text-left px-4 py-3 rounded-xl font-medium transition-all flex items-center gap-3 ${
                           activeTab === tab.id
-                            ? tab.priority ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg' : 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg'
-                            : tab.priority ? 'text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200' : 'text-slate-600 hover:bg-slate-100'
+                            ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg'
+                            : 'text-slate-600 hover:bg-slate-100'
                         }`}
                       >
                         <div className={`flex items-center justify-center w-8 h-8 rounded-lg shrink-0 ${
-                          activeTab === tab.id ? 'bg-white/20' : tab.priority ? 'bg-purple-100' : 'bg-slate-100'
+                          activeTab === tab.id ? 'bg-white/20' : 'bg-slate-100'
                         }`}>
-                          {tab.icon}
+                          <span className="text-xs font-bold">{tab.number}</span>
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-semibold truncate flex items-center gap-1.5">
+                          <div className="text-sm font-semibold truncate">
                             {tab.label}
-                            {tab.priority && (
-                              <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold ${
-                                activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-purple-200 text-purple-700'
-                              }`}>
-                                
-                              </span>
-                            )}
                           </div>
-                          <div className={`text-[11px] truncate ${activeTab === tab.id ? 'text-indigo-100' : 'text-slate-400'}`}>{tab.desc}</div>
+                          <div className={`text-[11px] truncate ${activeTab === tab.id ? 'text-indigo-100' : 'text-slate-400'}`}>Section {tab.number}</div>
                         </div>
                       </button>
                     ))}
                   </nav>
+
+                  <div className="mt-5 border border-amber-200 bg-amber-50 rounded-xl p-3">
+                    <button
+                      type="button"
+                      onClick={() => setAssessmentOpen(prev => !prev)}
+                      className="w-full flex items-center justify-between"
+                    >
+                      <div className="text-left">
+                        <p className="text-xs uppercase tracking-wide font-semibold text-amber-700">Assessment</p>
+                        <p className="text-sm font-semibold text-slate-800">4 Evaluation Fields</p>
+                      </div>
+                      <ChevronDown className={`w-4 h-4 text-amber-700 transition-transform ${assessmentOpen ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {assessmentOpen ? (
+                      <div className="mt-3 space-y-2">
+                        {assessmentTabs.map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setActiveTab(tab.id)}
+                            className={`w-full text-left px-3 py-2 rounded-lg border text-sm font-medium transition ${
+                              activeTab === tab.id
+                                ? 'bg-amber-600 text-white border-amber-600'
+                                : 'bg-white text-slate-700 border-amber-200 hover:bg-amber-100'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               </div>
 
               {/* Right Column: Dynamic Content */}
               <div className="lg:col-span-2">
+                <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4 mb-4">
+                  <p className="text-xs uppercase tracking-wide text-indigo-600 font-semibold">Active Section</p>
+                  <p className="text-lg font-bold text-slate-900 mt-1">
+                    {activeSectionMeta
+                      ? `${activeSectionMeta.number}. ${activeSectionMeta.label}`
+                      : assessmentTabs.find(tab => tab.id === activeTab)?.label || 'Assessment'}
+                  </p>
+                </div>
+
+                {(activeTab.startsWith('section-') || activeTab.startsWith('assessment-')) ? renderSectionContent() : null}
+
                 {!sections && (
                   <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-8 text-center">
                     <p className="text-slate-600">No analysis data available</p>
