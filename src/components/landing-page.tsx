@@ -74,14 +74,14 @@ const LandingPage = () => {
       >
         {/* Logo - BU Seal */}
         <div className="w-12 h-12 rounded-full flex items-center justify-center overflow-hidden bg-white/10 backdrop-blur-md border border-white/20 shadow-lg transition-transform duration-300 group-hover:scale-110">
-          <Image src="/assets/bu-logo.png" width={48} height={48} alt="BU Logo" className="object-cover" />
+          <Image src="/assets/bup-logo.png" width={48} height={48} alt="BU Logo" className="object-cover" />
         </div>
         
         {/* Brand Name */}
         <div className="font-bold tracking-wide uppercase text-lg md:text-xl leading-none">
           <span className="text-[#3896DA] drop-shadow-lg">BICOL</span>
           <span className="text-[#F86D1B] drop-shadow-lg ml-1">UNIVERSITY</span>
-          <span className="block text-xs md:text-sm font-semibold text-white mt-0.5 normal-case">BICOL UNIVERSITY POLANGUI</span>
+          <span className="block text-xs md:text-sm font-semibold text-white mt-0.5 normal-case"> POLANGUI</span>
         </div>
       </motion.div>
     </Link>
@@ -432,13 +432,7 @@ const LandingPage = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-             <motion.div 
-               whileHover={{ scale: 1.1, rotate: 5 }}
-               transition={{ type: "spring", stiffness: 300 }}
-               className="w-36 h-36 md:w-44 md:h-44 bg-white rounded-full border-4 border-blue-200 flex items-center justify-center overflow-hidden shadow-xl  "
-             >
-                <Image src="/assets/bu-logo.png" width={176} height={176} alt="BU Logo" className="object-cover" />
-             </motion.div>
+            
              <motion.div 
                whileHover={{ scale: 1.1, rotate: -5 }}
                transition={{ type: "spring", stiffness: 300 }}

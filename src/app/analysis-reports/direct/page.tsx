@@ -448,10 +448,7 @@ export default function DirectAnalysisReportPage() {
                     <p className="text-xl font-bold text-slate-900 mt-1 max-w-4xl">{report.title}</p>
                     <p className="text-xs text-slate-500 mt-2">Generated: {formattedGeneratedAt}</p>
                   </div>
-                  <div className="flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-full border border-indigo-100 text-sm font-semibold">
-                    <Sparkles className="w-4 h-4" />
-                    AI + SERPER Grounded
-                  </div>
+                 
                 </div>
               </div>
 
